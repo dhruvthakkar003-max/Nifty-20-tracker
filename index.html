@@ -168,7 +168,49 @@
         <span class="v-remove px-1.5 py-0.5 rounded text-[10px] font-medium">Remove</span>
       </p>
 
+      <!-- Nifty 50 Index Trend & Opportunities -->
+      <div class="card p-4 mb-4 border-indigo-100">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📈</span>
+            <span class="font-semibold text-slate-800 text-sm">Nifty 50 Index</span>
+          </div>
+          <button onclick="loadNiftyIndex()" id="niftyBtn" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full">↻ Load</button>
+        </div>
+        <div id="niftyStatus" class="text-xs text-slate-500 mb-2">Tap Load for live index trend & buy-opportunity days</div>
+        <div id="niftySummary" class="hidden">
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400">Last Close</div>
+              <div id="niftyPrice" class="text-base font-bold text-slate-800">—</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400">1M / 3M</div>
+              <div id="niftyRet" class="text-sm font-bold">—</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400">RSI (14)</div>
+              <div id="niftyRsi" class="text-sm font-bold">—</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400">Verdict</div>
+              <div id="niftyVerdict" class="text-sm font-bold">—</div>
+            </div>
+          </div>
+          <div id="niftyReason" class="text-xs text-slate-600 mb-3 leading-relaxed"></div>
+          <div class="card p-2 mb-3" style="height:160px"><canvas id="niftyChart"></canvas></div>
+          <div class="flex gap-2 mb-2">
+            <button onclick="setOppPeriod('month')" id="btnOppMonth" class="filter-btn active-filter px-3 py-1 rounded-full text-xs font-semibold border border-slate-200">This Month</button>
+            <button onclick="setOppPeriod('3m')" id="btnOpp3m" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold border border-slate-200">Last 3 Months</button>
+          </div>
+          <h4 class="text-xs font-semibold text-slate-700 mb-1.5">Suggested buy-opportunity days</h4>
+          <p class="text-[11px] text-slate-400 mb-2">Days with weakness (dip / oversold) that historically favour entries. Not advice — use with ranking Buy list.</p>
+          <div id="niftyOppList" class="space-y-1.5 text-sm max-h-48 overflow-y-auto"></div>
+        </div>
+      </div>
+
       <!-- Monthly Rebalance Checklist -->
+
       <div class="card p-4 mb-4 border-indigo-100" id="checklistCard">
         <button onclick="toggleChecklist()" class="w-full flex items-center justify-between text-left">
           <div class="flex items-center gap-2">
@@ -285,11 +327,15 @@
               <input type="number" id="buyPrice" value="" min="0.01" step="0.01" placeholder="e.g. 1450" class="w-full border border-slate-200 rounded-xl px-3 py-3 text-center" />
             </div>
           </div>
+          <div>
+            <label class="text-xs text-slate-500 mb-1 block">Date (optional – for history)</label>
+            <input type="date" id="buyDate" class="w-full border border-slate-200 rounded-xl px-3 py-3 bg-white" />
+          </div>
           <div class="flex gap-2">
             <button onclick="fetchBuyPrice()" class="btn btn-outline flex-1 text-sm py-2.5">Get Live Price</button>
             <button onclick="executeBuy()" class="btn btn-green flex-1">🛒 Buy</button>
           </div>
-          <p id="buyHint" class="text-xs text-slate-400">Enter price manually or tap Get Live Price</p>
+          <p id="buyHint" class="text-xs text-slate-400">Enter price manually or tap Get Live Price. Leave date blank for today.</p>
         </div>
       </div>
 
@@ -309,9 +355,14 @@
               <input type="number" id="sellPrice" value="" min="0.01" step="0.01" placeholder="e.g. 1500" class="w-full border border-slate-200 rounded-xl px-3 py-3 text-center" />
             </div>
           </div>
+          <div>
+            <label class="text-xs text-slate-500 mb-1 block">Date (optional)</label>
+            <input type="date" id="sellDate" class="w-full border border-slate-200 rounded-xl px-3 py-3 bg-white" />
+          </div>
           <button onclick="executeSell()" class="btn w-full" style="background:#dc2626;color:#fff">Sell</button>
         </div>
       </div>
+
 
       <div class="card p-4">
         <div class="flex justify-between items-center mb-2">
@@ -353,14 +404,35 @@
         </div>
       </div>
 
-      <div class="flex gap-2 mb-3">
-        <button id="refreshRecordsBtn" onclick="refreshRecordsPrices()" class="btn btn-primary flex-1 text-sm py-2.5">↻ Refresh Prices</button>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button id="refreshRecordsBtn" onclick="refreshRecordsPrices()" class="btn btn-primary flex-1 text-sm py-2.5 min-w-[140px]">↻ Refresh Prices</button>
+        <button onclick="exportRecordsExcel()" class="btn btn-outline flex-1 text-sm py-2.5 min-w-[140px]">📊 Export Excel</button>
+      </div>
+      <div class="flex flex-wrap gap-2 mb-3">
+        <button onclick="backupData()" class="btn btn-outline flex-1 text-sm py-2.5 min-w-[120px]">💾 Backup</button>
+        <button onclick="document.getElementById('restoreFile').click()" class="btn btn-outline flex-1 text-sm py-2.5 min-w-[120px]">↩️ Restore</button>
+        <input type="file" id="restoreFile" accept=".json,application/json" class="hidden" onchange="restoreData(event)" />
       </div>
 
       <div id="recordsVerdictBanner" class="mb-2"></div>
       <div id="recordsList" class="space-y-2 mb-4"></div>
       <div id="recordsEmpty" class="card p-6 text-center text-slate-400 text-sm hidden mb-4">
         No holdings yet. Buy stocks from Portfolio tab.
+      </div>
+
+      <!-- Full transaction history -->
+      <div class="card p-4 mb-3">
+        <div class="flex items-center justify-between mb-2 gap-2 flex-wrap">
+          <h3 class="font-semibold text-slate-800 text-sm">Transaction history</h3>
+          <div class="flex gap-1.5">
+            <button onclick="setTxnFilter('all')" id="btnTxnAll" class="filter-btn active-filter px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200">All</button>
+            <button onclick="setTxnFilter('BUY')" id="btnTxnBuy" class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200">Buy</button>
+            <button onclick="setTxnFilter('SELL')" id="btnTxnSell" class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200">Sell</button>
+            <button onclick="setTxnFilter('month')" id="btnTxnMonth" class="filter-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200">By month</button>
+          </div>
+        </div>
+        <div id="txnHistoryList" class="space-y-1.5 text-sm max-h-72 overflow-y-auto"></div>
+        <p class="text-[11px] text-slate-400 mt-2">Buy/Sell show cost or proceeds. Sell rows include realized P&amp;L. Unrealized is on open holdings above.</p>
       </div>
 
       <!-- Realized trades log -->
@@ -373,6 +445,7 @@
       <div class="card p-4 mb-3">
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-semibold text-slate-800 text-sm">Performance Report</h3>
+
           <div class="flex gap-1">
             <button onclick="setReportPeriod('month')" id="btnReportMonth" class="filter-btn active-filter px-3 py-1 rounded-full text-xs font-semibold border border-slate-200">Monthly</button>
             <button onclick="setReportPeriod('quarter')" id="btnReportQuarter" class="filter-btn px-3 py-1 rounded-full text-xs font-semibold border border-slate-200">Quarterly</button>
@@ -664,7 +737,10 @@ function savePortfolio() {
   localStorage.setItem("niftyPortfolio", JSON.stringify(portfolio));
   document.getElementById("cashDisplay").textContent = fmt(portfolio.cash);
   renderHoldings();
+  const recTab = document.getElementById("tab-records");
+  if (recTab && !recTab.classList.contains("hidden")) renderRecords();
 }
+
 function showAddFunds() { document.getElementById("fundsModal").classList.remove("hidden"); }
 function hideAddFunds() { document.getElementById("fundsModal").classList.add("hidden"); }
 function addFunds() {
@@ -1061,6 +1137,15 @@ async function fetchBuyPrice() {
   }
 }
 
+function parseTxnDate(inputId) {
+  const el = document.getElementById(inputId);
+  if (el && el.value) {
+    const d = new Date(el.value + "T12:00:00");
+    if (!isNaN(d)) return d.toISOString();
+  }
+  return new Date().toISOString();
+}
+
 function executeBuy() {
   const sym = document.getElementById("buySelect").value;
   const qty = Number(document.getElementById("buyQty").value) || 0;
@@ -1081,10 +1166,12 @@ function executeBuy() {
   h.qty = newQty;
   h.lastPrice = price;
   portfolio.cash -= cost;
-  portfolio.txns.push({ date: new Date().toISOString(), type: "BUY", sym, qty, price, cost });
+  const txnDate = parseTxnDate("buyDate");
+  portfolio.txns.push({ date: txnDate, type: "BUY", sym, qty, price, cost });
   savePortfolio();
   document.getElementById("buyQty").value = 1;
   document.getElementById("buyPrice").value = "";
+  document.getElementById("buyDate").value = "";
   document.getElementById("buyHint").textContent = `Bought ${qty} × ${sym.replace(".NS","")} @ ₹${price.toFixed(1)}`;
   alert(`Bought ${qty} × ${sym.replace(".NS","")} @ ₹${price.toFixed(1)}\nCost: ₹${cost.toFixed(0)}`);
 }
@@ -1112,8 +1199,9 @@ function executeSell() {
   portfolio.cash += proceeds;
   portfolio.realizedPnl = (portfolio.realizedPnl || 0) + realized;
   portfolio.realizedCost = (portfolio.realizedCost || 0) + costBasis;
+  const txnDate = parseTxnDate("sellDate");
   portfolio.txns.push({
-    date: new Date().toISOString(),
+    date: txnDate,
     type: "SELL",
     sym, qty, price, proceeds,
     avg, costBasis, realized, realizedPct
@@ -1123,6 +1211,7 @@ function executeSell() {
   savePortfolio();
   document.getElementById("sellQty").value = 1;
   document.getElementById("sellPrice").value = "";
+  document.getElementById("sellDate").value = "";
   const sign = realized >= 0 ? "+" : "";
   alert(
     `Sold ${qty} × ${sym.replace(".NS","")} @ ₹${price.toFixed(1)}\n` +
@@ -1131,6 +1220,7 @@ function executeSell() {
     `Received: ₹${proceeds.toFixed(0)}`
   );
 }
+
 
 function renderHoldings() {
   const container = document.getElementById("holdingsList");
@@ -1334,9 +1424,11 @@ function renderRecords() {
     }
     renderRealizedTradesList();
     renderPerformanceReport();
+    renderTxnHistory();
     return;
   }
   if (empty) empty.classList.add("hidden");
+
 
   let html = "";
   syms.forEach(sym => {
@@ -1437,9 +1529,11 @@ function renderRecords() {
 
   renderRealizedTradesList();
   renderPerformanceReport();
+  renderTxnHistory();
 }
 
 async function refreshRecordsPrices() {
+
   const syms = Object.keys(portfolio.holdings);
   if (syms.length === 0) return;
   const btn = document.getElementById("refreshRecordsBtn");
@@ -1473,12 +1567,352 @@ async function refreshRecordsPrices() {
   }
 }
 
+/* ---------- Transaction history, export, backup ---------- */
+let txnFilter = "all";
+
+function setTxnFilter(f) {
+  txnFilter = f;
+  ["all", "BUY", "SELL", "month"].forEach(k => {
+    const id = k === "all" ? "btnTxnAll" : k === "BUY" ? "btnTxnBuy" : k === "SELL" ? "btnTxnSell" : "btnTxnMonth";
+    document.getElementById(id)?.classList.toggle("active-filter", f === k);
+  });
+  renderTxnHistory();
+}
+
+function renderTxnHistory() {
+  const el = document.getElementById("txnHistoryList");
+  if (!el) return;
+  const txns = (portfolio.txns || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (!txns.length) {
+    el.innerHTML = `<p class="text-slate-400 text-xs text-center py-3">No transactions yet</p>`;
+    return;
+  }
+
+  if (txnFilter === "month") {
+    const buckets = {};
+    txns.forEach(t => {
+      const d = new Date(t.date);
+      if (isNaN(d)) return;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      if (!buckets[key]) buckets[key] = [];
+      buckets[key].push(t);
+    });
+    const keys = Object.keys(buckets).sort().reverse();
+    el.innerHTML = keys.map(key => {
+      const [y, m] = key.split("-");
+      const label = new Date(Number(y), Number(m) - 1, 1).toLocaleString("en-IN", { month: "long", year: "numeric" });
+      const rows = buckets[key].map(t => txnRowHtml(t)).join("");
+      return `<div class="mb-3"><div class="text-xs font-semibold text-indigo-700 mb-1.5 sticky top-0 bg-white py-1">${label}</div>${rows}</div>`;
+    }).join("");
+    return;
+  }
+
+  let list = txns;
+  if (txnFilter === "BUY" || txnFilter === "SELL") {
+    list = txns.filter(t => t.type === txnFilter);
+  }
+  if (!list.length) {
+    el.innerHTML = `<p class="text-slate-400 text-xs text-center py-3">No ${txnFilter.toLowerCase()} transactions</p>`;
+    return;
+  }
+  el.innerHTML = list.map(t => txnRowHtml(t)).join("");
+}
+
+function txnRowHtml(t) {
+  const d = new Date(t.date);
+  const when = isNaN(d) ? "" : d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
+  const sym = (t.sym || "").replace(".NS", "");
+  if (t.type === "BUY") {
+    return `<div class="flex justify-between items-start py-1.5 border-b border-slate-50 gap-2">
+      <div><span class="text-[10px] font-bold text-green-700 bg-green-50 px-1.5 py-0.5 rounded">BUY</span>
+      <span class="font-semibold text-slate-800 ml-1">${sym}</span>
+      <div class="text-[11px] text-slate-400">${when} · ${t.qty} × ₹${Number(t.price).toFixed(1)}</div></div>
+      <div class="text-right text-sm font-semibold text-slate-700">${fmt(t.cost || t.qty * t.price)}</div></div>`;
+  }
+  if (t.type === "SELL") {
+    const r = t.realized != null ? t.realized : 0;
+    return `<div class="flex justify-between items-start py-1.5 border-b border-slate-50 gap-2">
+      <div><span class="text-[10px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded">SELL</span>
+      <span class="font-semibold text-slate-800 ml-1">${sym}</span>
+      <div class="text-[11px] text-slate-400">${when} · ${t.qty} × ₹${Number(t.price).toFixed(1)}</div></div>
+      <div class="text-right shrink-0">
+        <div class="text-sm font-semibold text-slate-700">${fmt(t.proceeds || t.qty * t.price)}</div>
+        <div class="text-[11px] font-semibold ${r >= 0 ? "text-green-600" : "text-red-500"}">${r >= 0 ? "+" : ""}${fmt(r)}</div>
+      </div></div>`;
+  }
+  if (t.type === "CREDIT") {
+    return `<div class="flex justify-between items-start py-1.5 border-b border-slate-50 gap-2">
+      <div><span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">FUNDS</span>
+      <div class="text-[11px] text-slate-400">${when}</div></div>
+      <div class="text-sm font-semibold text-indigo-600">+${fmt(t.amount || 0)}</div></div>`;
+  }
+  return "";
+}
+
+function exportRecordsExcel() {
+  const rows = [];
+  rows.push(["Date", "Type", "Symbol", "Qty", "Price", "Amount", "Avg Cost", "Cost Basis", "Realized P&L", "Realized %"]);
+  (portfolio.txns || []).slice().sort((a, b) => new Date(a.date) - new Date(b.date)).forEach(t => {
+    const d = new Date(t.date);
+    const dateStr = isNaN(d) ? "" : d.toISOString().slice(0, 10);
+    if (t.type === "BUY") {
+      rows.push([dateStr, "BUY", (t.sym || "").replace(".NS", ""), t.qty, t.price, t.cost || t.qty * t.price, "", "", "", ""]);
+    } else if (t.type === "SELL") {
+      rows.push([dateStr, "SELL", (t.sym || "").replace(".NS", ""), t.qty, t.price, t.proceeds || t.qty * t.price, t.avg, t.costBasis, t.realized, t.realizedPct != null ? Number(t.realizedPct).toFixed(2) : ""]);
+    } else if (t.type === "CREDIT") {
+      rows.push([dateStr, "CREDIT", "", "", "", t.amount || 0, "", "", "", ""]);
+    }
+  });
+  // Holdings snapshot
+  rows.push([]);
+  rows.push(["--- Open Holdings Snapshot ---"]);
+  rows.push(["Symbol", "Qty", "Avg Buy", "Last Price", "Invested", "Current Value", "Unrealized P&L", "Unrealized %"]);
+  Object.keys(portfolio.holdings || {}).forEach(sym => {
+    const h = portfolio.holdings[sym];
+    const ltp = h.lastPrice || h.avg;
+    const invested = h.qty * h.avg;
+    const value = h.qty * ltp;
+    const pnl = value - invested;
+    const pct = h.avg > 0 ? ((ltp / h.avg - 1) * 100) : 0;
+    rows.push([sym.replace(".NS", ""), h.qty, h.avg, ltp, invested, value, pnl, pct.toFixed(2)]);
+  });
+  rows.push([]);
+  rows.push(["Cash", portfolio.cash]);
+  rows.push(["Total Realized P&L", portfolio.realizedPnl || 0]);
+  rows.push(["Total Realized Cost Basis", portfolio.realizedCost || 0]);
+
+  const csv = rows.map(r => r.map(c => {
+    const s = c == null ? "" : String(c);
+    return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
+  }).join(",")).join("\n");
+  const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `nifty-top20-records-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function backupData() {
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    portfolio: portfolio,
+    top20: { list: top20List, ts: top20Ts }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `nifty-top20-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function restoreData(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      const p = data.portfolio || data;
+      if (!p || typeof p !== "object" || !Array.isArray(p.txns)) {
+        alert("Invalid backup file: missing portfolio.txns");
+        return;
+      }
+      if (!confirm("Restore will replace current portfolio, holdings and all transactions. Continue?")) return;
+      portfolio = {
+        cash: Number(p.cash) || 0,
+        holdings: p.holdings || {},
+        txns: p.txns || [],
+        realizedPnl: p.realizedPnl != null ? p.realizedPnl : 0,
+        realizedCost: p.realizedCost != null ? p.realizedCost : 0
+      };
+      if (data.top20 && Array.isArray(data.top20.list)) {
+        top20List = data.top20.list;
+        top20Ts = data.top20.ts || 0;
+        localStorage.setItem("niftyTop20", JSON.stringify({ list: top20List, ts: top20Ts }));
+      }
+      savePortfolio();
+      renderRecords();
+      alert("Backup restored successfully.");
+    } catch (e) {
+      alert("Could not restore: " + (e.message || "invalid JSON"));
+    }
+    ev.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Nifty 50 Index trend & opportunity days ---------- */
+let niftyRowsCache = null;
+let niftyChartInst = null;
+let oppPeriod = "month";
+
+function setOppPeriod(p) {
+  oppPeriod = p;
+  document.getElementById("btnOppMonth")?.classList.toggle("active-filter", p === "month");
+  document.getElementById("btnOpp3m")?.classList.toggle("active-filter", p === "3m");
+  renderNiftyOpportunities();
+}
+
+function generateIndexVerdict(m) {
+  if (!m || !m.price) return { verdict: "N/A", reason: "No data", cls: "text-slate-500" };
+  const reasons = [];
+  let score = 0;
+  if (m.aboveMa50) { score += 2; reasons.push("Above 50-DMA"); }
+  else { score -= 2; reasons.push("Below 50-DMA"); }
+  if (m.aboveMa20) { score += 1; reasons.push("Above 20-DMA"); }
+  else { score -= 1; reasons.push("Below 20-DMA"); }
+  if (m.rsi >= 40 && m.rsi <= 65) { score += 1; reasons.push("Healthy RSI"); }
+  else if (m.rsi < 35) { score += 0; reasons.push("Oversold RSI – watch for bounce"); }
+  else if (m.rsi > 70) { score -= 1; reasons.push("Overbought RSI"); }
+  if (m.ret1m > 0 && m.ret3m > 0) { score += 1; reasons.push("Positive 1M & 3M"); }
+  else if (m.ret3m < -5) { score -= 1; reasons.push("Weak 3M trend"); }
+
+  let verdict, cls;
+  if (score >= 3) { verdict = "Bullish"; cls = "text-green-600"; }
+  else if (score >= 1) { verdict = "Neutral+"; cls = "text-amber-600"; }
+  else if (score >= -1) { verdict = "Neutral"; cls = "text-slate-600"; }
+  else { verdict = "Bearish"; cls = "text-red-500"; }
+  return { verdict, reason: reasons.join(" · "), cls };
+}
+
+async function loadNiftyIndex() {
+  const btn = document.getElementById("niftyBtn");
+  const status = document.getElementById("niftyStatus");
+  const summary = document.getElementById("niftySummary");
+  if (btn) { btn.disabled = true; btn.textContent = "Loading…"; }
+  if (status) status.textContent = "Fetching Nifty 50 (^NSEI)…";
+  try {
+    const rows = await fetchYahooChart("^NSEI", "6mo", "1d", 40);
+    niftyRowsCache = rows;
+    const closes = rows.map(r => r.close);
+    const last = closes.length - 1;
+    const ret1m = (closes[last] / closes[Math.max(0, last - 21)] - 1) * 100;
+    const ret3m = (closes[last] / closes[Math.max(0, last - 63)] - 1) * 100;
+    const ma20 = sma(closes, 20);
+    const ma50 = sma(closes, 50);
+    const rsiArr = rsi(closes);
+    const lastRsi = rsiArr[last];
+    const price = rows.meta?.regularMarketPrice ?? closes[last];
+    const metrics = {
+      price, ret1m, ret3m, rsi: lastRsi,
+      ma20: ma20[last], ma50: ma50[last],
+      aboveMa20: price > ma20[last], aboveMa50: price > ma50[last]
+    };
+    const { verdict, reason, cls } = generateIndexVerdict(metrics);
+
+    document.getElementById("niftyPrice").textContent = Number(price).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+    const retEl = document.getElementById("niftyRet");
+    retEl.innerHTML = `<span class="${ret1m >= 0 ? "text-green-600" : "text-red-500"}">${ret1m >= 0 ? "+" : ""}${ret1m.toFixed(1)}%</span> / <span class="${ret3m >= 0 ? "text-green-600" : "text-red-500"}">${ret3m >= 0 ? "+" : ""}${ret3m.toFixed(1)}%</span>`;
+    document.getElementById("niftyRsi").textContent = lastRsi != null ? lastRsi.toFixed(1) : "—";
+    const vEl = document.getElementById("niftyVerdict");
+    vEl.textContent = verdict;
+    vEl.className = "text-sm font-bold " + cls;
+    document.getElementById("niftyReason").textContent = reason;
+    summary.classList.remove("hidden");
+    status.textContent = `Updated ${new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+
+    // Mini chart
+    if (niftyChartInst) niftyChartInst.destroy();
+    const labels = rows.map(r => r.date);
+    niftyChartInst = new Chart(document.getElementById("niftyChart"), {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Nifty", data: closes, borderColor: "#4f46e5", borderWidth: 1.5, pointRadius: 0, tension: 0.1 },
+          { label: "MA20", data: ma20, borderColor: "#f59e0b", borderWidth: 1, pointRadius: 0 },
+          { label: "MA50", data: ma50, borderColor: "#10b981", borderWidth: 1, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: true, position: "top", labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: {
+          x: { type: "time", time: { unit: "month" }, ticks: { maxTicksLimit: 5, font: { size: 9 } }, grid: { display: false } },
+          y: { ticks: { font: { size: 9 } }, grid: { color: "#f1f5f9" } }
+        }
+      }
+    });
+
+    renderNiftyOpportunities();
+  } catch (e) {
+    if (status) status.textContent = "Failed: " + (e.message || "network") + " — tap Load to retry";
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "↻ Load"; }
+  }
+}
+
+function renderNiftyOpportunities() {
+  const list = document.getElementById("niftyOppList");
+  if (!list || !niftyRowsCache || niftyRowsCache.length < 30) {
+    if (list) list.innerHTML = `<p class="text-slate-400 text-xs">Load index data first</p>`;
+    return;
+  }
+  const rows = niftyRowsCache;
+  const closes = rows.map(r => r.close);
+  const rsiArr = rsi(closes);
+  const ma20 = sma(closes, 20);
+  const now = new Date();
+  const cutoff = new Date(now);
+  if (oppPeriod === "month") cutoff.setDate(cutoff.getDate() - 35);
+  else cutoff.setMonth(cutoff.getMonth() - 3);
+
+  const opps = [];
+  for (let i = 20; i < rows.length; i++) {
+    const d = rows[i].date;
+    if (d < cutoff) continue;
+    const ret1d = closes[i] / closes[i - 1] - 1;
+    const r = rsiArr[i];
+    const nearMa = ma20[i] != null && Math.abs(closes[i] / ma20[i] - 1) < 0.012;
+    const oversold = r != null && r < 38;
+    const dip = ret1d < -0.007;
+    if ((oversold && dip) || (dip && nearMa) || (oversold && nearMa)) {
+      let score = 0;
+      let tags = [];
+      if (oversold) { score += 2; tags.push("RSI " + r.toFixed(0)); }
+      if (dip) { score += 1; tags.push((ret1d * 100).toFixed(1) + "% day"); }
+      if (nearMa) { score += 1; tags.push("near MA20"); }
+      // Forward 5-day return if available
+      let fwd = null;
+      if (i + 5 < closes.length) {
+        fwd = (closes[i + 5] / closes[i] - 1) * 100;
+      }
+      opps.push({ date: d, close: closes[i], score, tags, fwd, rsi: r });
+    }
+  }
+  opps.sort((a, b) => b.score - a.score || b.date - a.date);
+  const top = opps.slice(0, 12);
+  if (!top.length) {
+    list.innerHTML = `<p class="text-slate-400 text-xs py-2">No clear opportunity days in selected window (few dips / oversold prints).</p>`;
+    return;
+  }
+  list.innerHTML = top.map(o => {
+    const when = o.date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" });
+    const fwdStr = o.fwd != null
+      ? `<span class="${o.fwd >= 0 ? "text-green-600" : "text-red-500"}">${o.fwd >= 0 ? "+" : ""}${o.fwd.toFixed(1)}% next 5d</span>`
+      : `<span class="text-slate-400">recent</span>`;
+    return `<div class="flex justify-between items-center py-1.5 border-b border-slate-50 gap-2">
+      <div>
+        <div class="font-semibold text-slate-800 text-sm">${when}</div>
+        <div class="text-[11px] text-slate-400">${o.tags.join(" · ")} · close ${Number(o.close).toFixed(0)}</div>
+      </div>
+      <div class="text-right text-[11px] shrink-0">${fwdStr}</div>
+    </div>`;
+  }).join("");
+}
+
 function resetPortfolio() {
   if (confirm("Clear entire portfolio and all records?")) {
     portfolio = { cash: 0, holdings: {}, txns: [], realizedPnl: 0, realizedCost: 0 };
     savePortfolio();
   }
 }
+
 
 function calcSIP() {
   const monthly = Number(document.getElementById("sipMonthly").value) || 3000;
@@ -1499,8 +1933,13 @@ function calcSIP() {
 const _origSwitch = switchTab;
 switchTab = function(name) {
   _origSwitch(name);
-  if (name === "records" || name === "portfolio") renderHoldings();
+  if (name === "portfolio") renderHoldings();
+  if (name === "records") {
+    renderHoldings();
+    renderRecords();
+  }
 };
+
 
 function init() {
   const microSel = document.getElementById("microSelect");

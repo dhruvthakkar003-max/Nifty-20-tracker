@@ -1,5 +1,6 @@
 /* Network-first for app shell so GitHub Pages install always opens the real UI */
-const CACHE = "nifty-top20-gh-v3";
+const CACHE = "nifty-top20-gh-v4";
+
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
